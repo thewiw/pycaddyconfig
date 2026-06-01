@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .base import CaddyModel
-from .server import HttpApp, Server, _extract_port
+from .server import HttpApp, Server
 
 
 class Apps(CaddyModel):
@@ -43,6 +43,9 @@ class Apps(CaddyModel):
     ) -> Optional[Server]:
         """Returns the first server whose listen addresses contain the given ports.
 
+        Delegates to ``self.http.find_server_by_ports()`` when ``self.http``
+        is present.
+
         Parameters
         ----------
         ports : list[int | str]
@@ -55,21 +58,7 @@ class Apps(CaddyModel):
         """
         if self.http is None:
             return None
-        given_ports: set[int] = set()
-        for p in ports:
-            try:
-                given_ports.add(_extract_port(p))
-            except ValueError:
-                continue
-        for server in self.http.servers.values():
-            server_ports = server.get_ports()
-            if strict:
-                if server_ports == given_ports:
-                    return server
-            else:
-                if given_ports <= server_ports:
-                    return server
-        return None
+        return self.http.find_server_by_ports(ports, strict=strict)
 
     # ------------------------------------------------------------------
     # Serialization

@@ -231,6 +231,39 @@ class HttpApp(CaddyModel):
     def get_server(self, name: str) -> Optional[Server]:
         return self.servers.get(name)
 
+    def find_server_by_ports(
+        self,
+        ports: list[int | str],
+        *,
+        strict: bool = False,
+    ) -> Optional[Server]:
+        """Returns the first server whose listen addresses contain the given ports.
+
+        Parameters
+        ----------
+        ports : list[int | str]
+            Ports to look for.  Each item may be a plain integer (``80``)
+            or a Caddy listen address fragment (``":80"``, ``"127.0.0.1:80"`` …).
+        strict : bool
+            If True, the server must contain *exactly* the given ports.
+            If False, the server must contain at least the given ports.
+        """
+        given_ports: set[int] = set()
+        for p in ports:
+            try:
+                given_ports.add(_extract_port(p))
+            except ValueError:
+                continue
+        for server in self.servers.values():
+            server_ports = server.get_ports()
+            if strict:
+                if server_ports == given_ports:
+                    return server
+            else:
+                if given_ports <= server_ports:
+                    return server
+        return None
+
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {}
         if self.http_port is not None:

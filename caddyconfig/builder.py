@@ -352,7 +352,14 @@ class ServerBuilder:
     # ------------------------------------------------------------------
 
     def listen(self, *addresses: str) -> "ServerBuilder":
-        """Add listen addresses (duplicates are ignored)."""
+        """Add listen addresses (duplicates are ignored).
+
+        Parameters
+        ----------
+        *addresses : str
+            Caddy listen addresses such as ``":80"``, ``":443"``,
+            ``"127.0.0.1:8080"``, ``"[::1]:80"``, etc.
+        """
         for addr in addresses:
             if addr not in self._listen:
                 self._listen.append(addr)
@@ -516,7 +523,7 @@ class CaddyConfigBuilder:
         name : str
             Server name (key in ``apps.http.servers``).
         listen : list[str] | None
-            Initial listen addresses.
+            Initial listen addresses (e.g. ``[":443", ":80"]``).
         """
         return ServerBuilder(name=name, listen=listen, parent=self)
 

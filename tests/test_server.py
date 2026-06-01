@@ -155,6 +155,22 @@ class TestServer:
     def test_remove_listen_not_found(self):
         assert self._server().remove_listen(":9999") is False
 
+    def test_get_ports(self):
+        s = self._server()
+        assert s.get_ports() == {80, 443}
+
+    def test_get_ports_various_formats(self):
+        s = Server(name="main", listen=[":80", "443", "127.0.0.1:8443", "[::1]:9000", "tcp/:9090"])
+        assert s.get_ports() == {80, 443, 8443, 9000, 9090}
+
+    def test_get_ports_ignores_non_numeric(self):
+        s = Server(name="main", listen=["unix//var/run/socket"])
+        assert s.get_ports() == set()
+
+    def test_get_ports_empty(self):
+        s = Server(name="main", listen=[])
+        assert s.get_ports() == set()
+
     def test_invalid_listen_raises(self):
         with pytest.raises(ValidationError):
             Server(name="main", listen=[""])

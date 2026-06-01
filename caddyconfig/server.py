@@ -12,6 +12,30 @@ from .route import Route
 from .match import MatchCriteria
 
 
+# ------------------------------------------------------------------
+# Port helpers
+# ------------------------------------------------------------------
+
+def _extract_port(value: int | str) -> int:
+    """Convert an int or string address fragment to a port number."""
+    try:
+        return int(value)
+    except ValueError:
+        part = str(value).rsplit(":", 1)[-1]
+        return int(part)
+
+
+def _extract_ports(addresses: list[str]) -> set[int]:
+    """Return the set of numeric ports found in a list of listen addresses."""
+    ports: set[int] = set()
+    for addr in addresses:
+        try:
+            ports.add(_extract_port(addr))
+        except ValueError:
+            continue
+    return ports
+
+
 class Metrics(CaddyModel):
     """Prometheus metrics for a server."""
 
@@ -64,6 +88,10 @@ class Server(CaddyModel):
             return True
         except ValueError:
             return False
+
+    def get_ports(self) -> set[int]:
+        """Return the set of numeric ports extracted from listen addresses."""
+        return _extract_ports(self.listen)
 
     # ------------------------------------------------------------------
     # Route lookup

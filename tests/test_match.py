@@ -24,12 +24,47 @@ class TestMatchCriteriaValidation:
             MatchCriteria(host=["   "])
 
     def test_path_valid(self):
-        m = MatchCriteria(path=["/api", "/v1/*"])
-        assert m.to_dict()["path"] == ["/api", "/v1/*"]
+        m = MatchCriteria(path=[
+            "/api",
+            "/v1/*",            # prefix match
+            "*.jpg",            # suffix match
+            "*/api/*",          # substring match
+            "/accounts/*/info", # globular match
+        ])
+        assert m.to_dict()["path"] == [
+            "/api",
+            "/v1/*",
+            "*.jpg",
+            "*/api/*",
+            "/accounts/*/info",
+        ]
+
+
+    def test_path_invalid_prefix_wildcard(self):
+        with pytest.raises(ValidationError, match="Prefix path match"):
+            MatchCriteria(path=["/v1*"])
+
+
+    def test_path_invalid_suffix_wildcard(self):
+        with pytest.raises(ValidationError, match="Suffix path match"):
+            MatchCriteria(path=["*jpg"])
+
+
+    def test_path_invalid_substring_wildcard(self):
+        with pytest.raises(ValidationError, match="Substring path match"):
+            MatchCriteria(path=["*api*"])
+
+
+    def test_path_mixed_invalid_wildcard(self):
+        # */foo* has a wildcard on both sides but is not a valid */pattern/* form
+        with pytest.raises(ValidationError, match="Substring path match"):
+            MatchCriteria(path=["*/foo*"])
+
 
     def test_path_without_slash_raises(self):
         with pytest.raises(ValidationError, match="'/'"):
             MatchCriteria(path=["api/no-slash"])
+
 
     def test_path_empty_string_raises(self):
         with pytest.raises(ValidationError, match="'/'"):

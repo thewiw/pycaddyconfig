@@ -57,11 +57,51 @@ class MatchCriteria(CaddyModel):
 
     @field_validator("path", mode="before")
     @classmethod
-    def path_starts_with_slash(cls, v: Any) -> Any:
+    def validate_caddy_paths(cls, v: Any) -> Any:
         if v is not None:
             for p in v:
-                if not isinstance(p, str) or not p.startswith("/"):
-                    raise ValueError(f"Each path must start with '/', got: {p!r}")
+                if not isinstance(p, str):
+                    raise ValueError(f"Each path must be a string, got: {p!r}")
+
+                star_count = p.count("*")
+
+                # No wildcards: plain path, must start with /
+                if star_count == 0:
+                    if not p.startswith("/"):
+                        raise ValueError(f"Path must start with '/', got: {p!r}")
+                    continue
+
+                starts_with_star = p.startswith("*")
+                ends_with_star = p.endswith("*")
+
+                # Wildcard on both sides: substring match */pattern/*
+                if starts_with_star and ends_with_star:
+                    if not (p.startswith("*/") and p.endswith("/*") and star_count == 2):
+                        raise ValueError(
+                            f"Substring path match must be of the form */pattern/*, got: {p!r}"
+                        )
+
+                # Wildcard at start only: suffix match *.suffix
+                elif starts_with_star:
+                    if not (p.startswith("*.") and star_count == 1):
+                        raise ValueError(
+                            f"Suffix path match must be of the form *.suffix, got: {p!r}"
+                        )
+
+                # Wildcard at end only: prefix match /prefix/*
+                elif ends_with_star:
+                    if not (p.startswith("/") and p.endswith("/*") and star_count == 1):
+                        raise ValueError(
+                            f"Prefix path match must be of the form /prefix/*, got: {p!r}"
+                        )
+
+                # Wildcards only in the middle: globular match /accounts/*/info
+                else:
+                    if not p.startswith("/"):
+                        raise ValueError(
+                            f"Globular path match must start with '/', got: {p!r}"
+                        )
+                    # Any remaining '*' is between non-* characters, which is allowed.
         return v
 
     @field_validator("header", mode="before")
